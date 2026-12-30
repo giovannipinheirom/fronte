@@ -27,11 +27,12 @@ export const CARTA = {
 export const NIVEIS = { facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' };
 const limpo = (n) => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12) || 'Jogador';
 
+export const SEM_LIMITE = 999;
 export const nova = () => ({ v: 1, fase: 'lobby', cfg: { din: 2000, rod: 25, tempo: 25, bots: 0, nivel: 'normal' }, pl: [], zoa: [], zn: 0, ev: [], en: 0, ate: 0 });
 export function entra(g, nome, bot = false) { if (g.fase !== 'lobby') erro('Essa partida já começou.'); if (g.pl.length >= 4) erro('A sala está cheia (máximo de 4).'); g.pl.push({ nome: limpo(nome), bot, vit: 0 }); return g.pl.length - 1; }
 export function config(g, me, c) {
   if (me !== 0) erro('Só quem criou a sala muda as regras.'); if (g.fase !== 'lobby') erro('A partida já começou.');
-  for (const [k, l] of [['din', [1500, 2000, 3000]], ['rod', [15, 25, 40]], ['tempo', [15, 25, 45]], ['bots', [0, 1, 2, 3]]]) if (l.includes(c?.[k])) g.cfg[k] = c[k]; if (own(NIVEIS, c?.nivel)) g.cfg.nivel = c.nivel;
+  for (const [k, l] of [['din', [1500, 2000, 3000]], ['rod', [15, 25, 40, 60, 80, 100, SEM_LIMITE]], ['tempo', [15, 25, 45]], ['bots', [0, 1, 2, 3]]]) if (l.includes(c?.[k])) g.cfg[k] = c[k]; if (own(NIVEIS, c?.nivel)) g.cfg.nivel = c.nivel;
 }
 export function comeca(g, now) {
   if (g.fase !== 'lobby') erro('A partida já começou.'); if (g.pl.length + g.cfg.bots < 2) erro('Espere um amigo entrar ou coloque um bot.');
