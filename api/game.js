@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { store } from '../lib/store.js';
-import * as E from '../public/engine.js';
+import * as E from '../public/fronte/engine.js';
 
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const err = (m, status = 400) => Object.assign(new Error(m), { game: true, status });

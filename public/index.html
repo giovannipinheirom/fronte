@@ -1,33 +1,23 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fronte</title>
-<meta name="description" content="Jogo de estratégia e guerra por turnos para jogar online com amigos.">
-<meta name="theme-color" content="#16302f">
-<link rel="icon" href="icon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira+Stencil+One&display=swap">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<div id="mapa"></div>
-<header id="topo" hidden></header>
-<aside id="lado" hidden>
-  <div id="jogadores"></div>
-  <div id="diario">
-    <div class="abas"><button data-a="aba" data-v="log" class="on">Diário</button><button data-a="aba" data-v="chat">Conversa <i id="novas" hidden></i></button></div>
-    <div id="log"></div>
-    <div id="chat" hidden><div id="msgs"></div><form id="fchat"><input id="ichat" maxlength="200" autocomplete="off" placeholder="Escreva para a sala" aria-label="Mensagem"><button>Enviar</button></form></div>
-  </div>
-</aside>
-<section id="painel" hidden></section>
-<div id="faixa" hidden></div>
-<button id="fim" data-a="fim" hidden>Encerrar turno</button>
-<div id="avisos" aria-live="polite"></div>
-<main id="tela"></main>
-<div id="modal" hidden></div>
-<script type="module" src="app.js"></script>
-</body>
-</html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escolha o jogo</title><meta name="description" content="Dois jogos para desafiar seus amigos online: guerra e tampinhas."><meta name="theme-color" content="#22252d"><link rel="icon" href="/peteleco/icon.svg">
+<script>if (new URLSearchParams(location.search).get('sala')) location.replace('/fronte/' + location.search);</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@600;800&family=Saira+Condensed:wght@600&family=Saira+Stencil+One&family=Titan+One&display=swap">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:grid;grid-template-columns:1fr 1fr;min-height:100dvh;background:#22252d}
+a{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(22px,5vw,64px);text-decoration:none;min-height:50dvh;outline-offset:-8px}a:focus-visible{outline:4px solid #fff}
+a>*{position:relative}h1{margin:0 0 8px;font-weight:400;font-size:clamp(46px,7.500vw,112px);line-height:.95}p{margin:0;font-size:clamp(18px,1.700vw,23px);line-height:1.35;max-width:30ch}.go{margin-top:22px;align-self:flex-start;padding:11px 24px;font-size:21px}
+svg{position:absolute!important;inset:0;width:100%;height:100%;transition:transform .5s}a:hover svg{transform:scale(1.045)}
+.g{background:#1b3a3c;color:#efe7d3;font-family:"Saira Condensed","Arial Narrow",sans-serif}.g h1{font-family:"Saira Stencil One",Impact,sans-serif}.g .go{background:#c8461f;color:#fff;border-radius:4px}
+.t{background:#3a3e4a;color:#fff;font-family:"Nunito Sans",system-ui,sans-serif;font-weight:600}.t h1{font-family:"Titan One","Arial Black",sans-serif;color:#ffb51f}.t .go{background:#ffb51f;color:#22252d;border-radius:99px;font-weight:800}
+@media(max-width:760px){body{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){svg{transition:none}}
+</style></head><body>
+<a class="g" href="/fronte/"><svg viewBox="560 20 420 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true" id="mapa"></svg><h1>Fronte</h1><p>Conquiste o mundo por turnos, com tanques, petróleo e traição. Até 4 jogadores.</p><span class="go">Ir para a guerra</span></a>
+<a class="t" href="/peteleco/"><svg viewBox="0 20 400 540" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><g fill="none" stroke="#f3efe4" stroke-width="4" opacity=".5"><path d="M-20 170H420"/><circle cx="200" cy="170" r="78"/></g><path d="M118 218L190 160" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 15"/><g id="c"></g><circle cx="206" cy="148" r="19" fill="#fff" stroke="#22252d" stroke-width="4"/><circle cx="206" cy="148" r="6" fill="#22252d"/></svg><h1>Peteleco</h1><p>Futebol de tampinha. Os dois miram em segredo e tudo voa ao mesmo tempo. 1 contra 1.</p><span class="go">Dar um peteleco</span></a>
+<script type="module">
+import { SHAPES } from '/fronte/shapes.js';
+const cor = { alemanha: '#e9e4da', franca: '#e9e4da', italia: '#e9e4da', polonia: '#e9e4da', russia_o: '#bf4a35', ucrania: '#bf4a35', asia_c: '#bf4a35', siberia: '#bf4a35', egito: '#a2609a', magreb: '#a2609a', sudao: '#a2609a', levante: '#a2609a' };
+document.querySelector('#mapa').innerHTML = Object.entries(SHAPES).map(([k, s]) => `<path d="${s.d}" fill="${cor[k] || '#6f6c55'}" stroke="#14211f" stroke-width=".8"/>`).join('') + '<linearGradient id="f" x1="0" x2="0" y1="0" y2="1"><stop offset=".3" stop-color="#1b3a3c" stop-opacity="0"/><stop offset=".72" stop-color="#1b3a3c" stop-opacity=".94"/></linearGradient><rect x="0" y="-200" width="1600" height="900" fill="none"/><rect x="300" y="20" width="1000" height="420" fill="url(#f)"/>';
+const cap = (x, y, r, c, o) => { let d = ''; for (let i = 0; i < 42; i++) { const a = i / 42 * 6.2832, q = r * (i % 2 ? 1 : .9); d += (i ? 'L' : 'M') + (x + Math.cos(a) * q) + ' ' + (y + Math.sin(a) * q); } return `<path d="${d}Z" fill="${c}" stroke="#22252d" stroke-width="4"/><circle cx="${x}" cy="${y}" r="${r * .72}" fill="none" stroke="#0003" stroke-width="3"/>${[-1, 1].map((s) => `<circle cx="${x + s * r * .28}" cy="${y - r * .1}" r="${r * .2}" fill="#fff" stroke="#22252d" stroke-width="2.5"/><circle cx="${x + s * r * .28 + o * r * .08}" cy="${y - r * .13}" r="${r * .1}" fill="#22252d"/>`).join('')}<path d="M${x - r * .25} ${y + r * .3}q${r * .25} ${r * .2} ${r * .5} 0" fill="none" stroke="#22252d" stroke-width="3.5"/>`; };
+document.querySelector('#c').innerHTML = cap(92, 238, 44, '#ffb51f', 1) + cap(322, 84, 44, '#25c2b4', -1) + cap(340, 232, 34, '#25c2b4', -1) + cap(60, 90, 34, '#ffb51f', 1);
+</script></body></html>

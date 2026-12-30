@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fronte</title>
+<meta name="description" content="Jogo de estratégia e guerra por turnos para jogar online com amigos.">
+<meta name="theme-color" content="#16302f">
+<link rel="icon" href="/fronte/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira+Stencil+One&display=swap">
+<link rel="stylesheet" href="/fronte/style.css">
+</head>
+<body>
+<div id="mapa"></div>
+<header id="topo" hidden></header>
+<aside id="lado" hidden>
+  <div id="jogadores"></div>
+  <div id="diario">
+    <div class="abas"><button data-a="aba" data-v="log" class="on">Diário</button><button data-a="aba" data-v="chat">Conversa <i id="novas" hidden></i></button></div>
+    <div id="log"></div>
+    <div id="chat" hidden><div id="msgs"></div><form id="fchat"><input id="ichat" maxlength="200" autocomplete="off" placeholder="Escreva para a sala" aria-label="Mensagem"><button>Enviar</button></form></div>
+  </div>
+</aside>
+<section id="painel" hidden></section>
+<div id="faixa" hidden></div>
+<button id="fim" data-a="fim" hidden>Encerrar turno</button>
+<div id="avisos" aria-live="polite"></div>
+<main id="tela"></main>
+<div id="modal" hidden></div>
+<script type="module" src="/fronte/app.js"></script>
+</body>
+</html>
