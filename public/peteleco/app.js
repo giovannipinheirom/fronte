@@ -164,7 +164,7 @@ const tecla = {}; addEventListener('keydown', (e) => { // teclado na primeira pe
   if (/INPUT|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || !podeMirar()) return; const k = e.key.toLowerCase();
   if (k === 'c' && D3) return A.camera(); if (!fp()) return; if ('1234'.includes(k)) return escolhe(+k - 1); if (['a', 'd', 'w', 's', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) { tecla[k] = true; e.preventDefault(); }
 }); addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); if (tecla[k]) { delete tecla[k]; if (!Object.keys(tecla).length && podeMirar()) { pe2(); manda(false); } } }); addEventListener('blur', () => { for (const k in tecla) delete tecla[k]; });
-function teclas(dt) { if (!Object.keys(tecla).length || !fp() || !podeMirar()) return; const g = (tecla.d || tecla.arrowright ? 1 : 0) - (tecla.a || tecla.arrowleft ? 1 : 0), v = (tecla.w || tecla.arrowup ? 1 : 0) - (tecla.s || tecla.arrowdown ? 1 : 0); yaw[sel] += g * dt * 1.5; poeMira(Math.hypot(...mirando[sel]) + v * dt * 0.75); }
+function teclas(dt) { if (!Object.keys(tecla).length || !fp() || !podeMirar()) return; const g = (tecla.d || tecla.arrowright ? 1 : 0) - (tecla.a || tecla.arrowleft ? 1 : 0), v = (tecla.w || tecla.arrowup ? 1 : 0) - (tecla.s || tecla.arrowdown ? 1 : 0); yaw[sel] += g * dt * 1.5; const f = Math.hypot(...mirando[sel]); poeMira((v > 0 ? Math.max(f, 0.041) : f) + v * dt * 0.75); }
 function manda(ok) { if (ok) travado = true; age({ t: 'mira', n: G.n, aims: mirando, pod, ok }); if (ok) pe2(); }
 
 // ---------- barra de cima e de baixo ----------
