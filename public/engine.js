@@ -8,13 +8,13 @@ export const MAX_FAB = 3, MAX_FORT = 3, HAND = 5, WIDTH = 10;
 export const NUKE_COST = [300, 6];
 export const TECH = {
   inf: { nome: 'Infantaria', niveis: [['Fuzis de assalto', 90, '+6% de acerto da infantaria'], ['Artilharia de campo', 170, '+6% de acerto da infantaria'], ['Tropas de elite', 260, '+8% de acerto da infantaria']] },
-  tan: { nome: 'Blindados', niveis: [['Motores a diesel', 110, '+7% de acerto dos tanques'], ['Blitzkrieg', 200, 'Tanques que conquistam podem atacar de novo no mesmo turno'], ['Tanque pesado', 280, '+10% de acerto dos tanques']] },
+  tan: { nome: 'Blindados', niveis: [['Motores a diesel', 110, '+7% de acerto dos tanques'], ['Blitzkrieg', 200, '+6% de acerto dos tanques'], ['Tanque pesado', 280, '+10% de acerto dos tanques']] },
   air: { nome: 'Aviação', niveis: [['Caças a jato', 120, '+7% de acerto dos aviões'], ['Longo alcance', 200, 'Aviões bombardeiam a até 3 territórios'], ['Projeto atômico', 380, 'Libera a bomba nuclear']] },
   ind: { nome: 'Indústria', niveis: [['Linha de montagem', 100, '+20% de dinheiro'], ['Refino avançado', 160, '+50% de petróleo'], ['Economia de guerra', 280, '+25% de dinheiro']] },
 };
 export const CARDS = {
-  mobilizacao: { nome: 'Mobilização', txt: '4 infantarias prontas para agir em um território seu.', alvo: 'meu' },
-  relampago: { nome: 'Ofensiva relâmpago', txt: 'As tropas de um território seu podem agir de novo.', alvo: 'meu' },
+  mobilizacao: { nome: 'Mobilização', txt: '4 infantarias de graça em um território seu.', alvo: 'meu' },
+  relampago: { nome: 'Ofensiva relâmpago', txt: '2 tanques de graça em um território seu, mesmo sem fábrica.', alvo: 'meu' },
   bunker: { nome: 'Engenharia', txt: '+1 nível de forte em um território seu.', alvo: 'meu' },
   sabotagem: { nome: 'Sabotagem', txt: 'Destrói uma fábrica ou um nível de forte inimigo.', alvo: 'rival' },
   emprestimo: { nome: 'Empréstimo de guerra', txt: '+120 de dinheiro na hora.' },
@@ -127,7 +127,7 @@ export const airRange = (p) => (p.tech.air >= 2 ? 3 : 2);
 // ---------- combate ----------
 const NOTEC = { inf: 0, tan: 0, air: 0 };
 function chances(tech, atk, c) {
-  const i = [0, 0.06, 0.12, 0.2][tech.inf], t = tech.tan >= 3 ? 0.17 : tech.tan >= 1 ? 0.07 : 0, a = tech.air >= 1 ? 0.07 : 0;
+  const i = [0, 0.06, 0.12, 0.2][tech.inf], t = [0, 0.07, 0.13, 0.23][tech.tan], a = tech.air >= 1 ? 0.07 : 0;
   let r = atk ? [0.22 + i, 0.48 + t, 0.45 + a] : [0.32 + i, 0.4 + t, 0.42 + a];
   if (atk) r = r.map((x) => x * (1 - 0.12 * c.fort));
   else if (c.raid) r = [r[0] * 0.35, r[1] * 0.35, r[2]];
@@ -235,7 +235,7 @@ export function act(g, i, a) {
       if (s.rad) fail('Território contaminado pela radiação.');
       if ((u[1] || u[2]) && !s.fab) fail('Tanques e aviões só saem de territórios com fábrica.');
       let d = 0, o = 0; KINDS.forEach((k, x) => { const c = unitCost(p, k); d += c[0] * u[x]; o += c[1] * u[x]; });
-      pay(d, o); u.forEach((n, x) => (s.u[x] += n));
+      pay(d, o); u.forEach((n, x) => { s.u[x] += n; s.r[x] += n; });
       return ev(g, { k: 'recrutar', p: i, em: a.em, u }, seers(g, a.em));
     }
     case 'construir': {
@@ -256,17 +256,17 @@ export function act(g, i, a) {
     case 'mover': {
       const A = mine(a.de), B = mine(a.para), u = units(a.u);
       if (a.de === a.para || !sum(u)) fail('Escolha tropas e destino.');
-      if (u.some((n, x) => n > A.r[x])) fail('Essas tropas já agiram neste turno.');
+      if (u.some((n, x) => n > A.r[x])) fail('Você não tem tantas tropas nesse território.');
       if (A.u[0] + A.u[1] - u[0] - u[1] < 1) fail('Deixe pelo menos uma tropa terrestre no território.');
       if (!component(g, i, a.de).has(a.para)) fail('Não há caminho pelos seus territórios.');
-      u.forEach((n, x) => { A.u[x] -= n; A.r[x] -= n; B.u[x] += n; });
+      u.forEach((n, x) => { A.u[x] -= n; A.r[x] -= n; B.u[x] += n; B.r[x] += n; });
       return ev(g, { k: 'mover', p: i, de: a.de, para: a.para, u }, seers(g, a.de, a.para));
     }
     case 'atacar': {
       const A = mine(a.de), B = T(a.para), u = units(a.u), landN = u[0] + u[1];
       if (B.o === i) fail('Esse território já é seu.');
       if (!sum(u)) fail('Escolha pelo menos uma tropa.');
-      if (u.some((n, x) => n > A.r[x])) fail('Essas tropas já agiram neste turno.');
+      if (u.some((n, x) => n > A.r[x])) fail('Você não tem tantas tropas nesse território.');
       if (landN && !ADJ[a.de][a.para]) fail('Tropas terrestres só atacam vizinhos.');
       if (!landN && dist(a.de, a.para, airRange(p)) > airRange(p)) fail('Fora do alcance dos aviões.');
       if (landN && A.u[0] + A.u[1] - landN < 1) fail('Deixe pelo menos uma tropa terrestre no território.');
@@ -277,16 +277,15 @@ export function act(g, i, a) {
       const win = landN > 0 && !sum(b.D) && b.A[0] + b.A[1] > 0;
       // tira os enviados da origem; aviões sempre voltam
       u.forEach((n, x) => { A.u[x] -= n; A.r[x] -= n; });
-      A.u[2] += b.A[2];
+      A.u[2] += b.A[2]; A.r[2] += b.A[2];
       let saque = 0, fortCaiu = false;
       if (win) {
-        const blitz = p.tech.tan >= 2 ? b.A[1] : 0;
         const cap = dono >= 0 && FACTIONS[g.pl[dono].fac].cap === a.para;
         if (cap) { saque = Math.floor(g.pl[dono].din / 2); g.pl[dono].din -= saque; p.din += saque; }
-        g.terr[a.para] = { o: i, u: [b.A[0], b.A[1], 0], r: [0, blitz, 0], fort: Math.max(0, B.fort - 1), fab: B.fab, rad: B.rad };
+        g.terr[a.para] = { o: i, u: [b.A[0], b.A[1], 0], r: [b.A[0], b.A[1], 0], fort: Math.max(0, B.fort - 1), fab: B.fab, rad: B.rad };
         p.conq = true;
       } else {
-        A.u[0] += b.A[0]; A.u[1] += b.A[1];
+        A.u[0] += b.A[0]; A.u[1] += b.A[1]; A.r[0] += b.A[0]; A.r[1] += b.A[1];
         B.u = b.D; B.r = B.r.map((n, x) => Math.min(n, b.D[x]));
         if (c.raid && b.rs.some((r) => r[0] > 0) && B.fort) { B.fort--; fortCaiu = true; }
       }
@@ -298,7 +297,7 @@ export function act(g, i, a) {
       const id = p.cards[a.n], C = CARDS[id]; if (!Number.isInteger(a.n) || !C) fail('Carta inválida.');
       if (C.alvo === 'meu') mine(a.em);
       if (id === 'mobilizacao') { const s = g.terr[a.em]; s.u[0] += 4; s.r[0] += 4; }
-      else if (id === 'relampago') { const s = g.terr[a.em]; s.r = [...s.u]; }
+      else if (id === 'relampago') { const s = g.terr[a.em]; s.u[1] += 2; s.r[1] += 2; }
       else if (id === 'bunker') { const s = g.terr[a.em]; if (s.fort >= MAX_FORT) fail('O forte já está no máximo.'); s.fort++; }
       else if (id === 'sabotagem') { const s = T(a.em); if (s.o === i || s.o < 0) fail('Escolha um território de um rival.'); if (s.fab) s.fab--; else if (s.fort) s.fort--; else fail('Não há nada para sabotar ali.'); }
       else if (id === 'emprestimo') p.din += 120;
@@ -351,7 +350,7 @@ export function botTurn(g) {
     const c = p.cards[n], fr = owned(g, i).filter((t) => front(g, i, t)).sort((a, b) => threat(g, i, b) - threat(g, i, a));
     if (c === 'emprestimo' || c === 'reservas') go({ t: 'carta', n });
     else if (c === 'satelite') go({ t: 'carta', n });
-    else if ((c === 'mobilizacao' || c === 'bunker') && fr[0]) go({ t: 'carta', n, em: fr[0] });
+    else if ((c === 'mobilizacao' || c === 'relampago' || c === 'bunker') && fr[0]) go({ t: 'carta', n, em: fr[0] });
     else if (c === 'sabotagem') { const al = IDS.filter((t) => g.terr[t].o >= 0 && g.terr[t].o !== i && canSee(g, i, t) && g.terr[t].fab); if (al[0]) go({ t: 'carta', n, em: al[0] }); }
   }
   if (g.round > 2) {

@@ -185,8 +185,8 @@ function painel() {
   h += '<div class="sec">';
   if (!s.u) h += '<p>Tropas escondidas pela névoa de guerra. Conquiste um vizinho para enxergar.</p>';
   else {
-    const meu = s.o === G.me && G.turn === G.me; let l = '';
-    E.KINDS.forEach((k, i) => { if (s.u[i]) l += `<div class="tr">${ico(k)}<b>${qt(s.u[i], i)}</b><span class="mut">${meu ? `${s.r[i]} ${s.r[i] === 1 ? 'pronta' : 'prontas'}`.replace(/pronta/, i ? 'pronto' : 'pronta') : ''}</span></div>`; });
+    let l = '';
+    E.KINDS.forEach((k, i) => { if (s.u[i]) l += `<div class="tr">${ico(k)}<b>${qt(s.u[i], i)}</b><span></span></div>`; });
     h += l || '<p>Nenhuma tropa.</p>'; if (s.fort) h += `<p>Forte nível ${s.fort}: ataques acertam ${s.fort * 12}% menos</p>`;
   }
   h += '</div>';
@@ -198,7 +198,7 @@ function painel() {
     if (sup && !s.rad) {
       h += '<div class="sec"><h3>Recrutar</h3>'; let d = 0, o = 0;
       E.KINDS.forEach((k, i) => { const q = E.unitCost(p, k); d += q[0] * ui.rec[i]; o += q[1] * ui.rec[i]; const pode = i === 0 || s.fab > 0; h += `<div class="tr">${ico(k)}<span>${E.KNAME[k]}<br><span class="mut">${pode ? q[0] + (q[1] ? ` + ${q[1]} petróleo` : '') : 'precisa de fábrica'}</span></span>${pode ? passo('rec', i, ui.rec[i], recMax(i)) : '<span></span>'}</div>`; });
-      h += `<button class="bt ch" style="width:100%;margin-top:6px" data-a="recruta" ${E.sum(ui.rec) ? '' : 'disabled'}>${E.sum(ui.rec) ? `Recrutar por ${d}${o ? ` + ${o} petróleo` : ''}` : 'Escolha as tropas'}</button><p class="mut" style="font-size:15px;margin-top:5px">Os recrutas defendem já e agem no próximo turno.</p></div><div class="dois">`;
+      h += `<button class="bt ch" style="width:100%;margin-top:6px" data-a="recruta" ${E.sum(ui.rec) ? '' : 'disabled'}>${E.sum(ui.rec) ? `Recrutar por ${d}${o ? ` + ${o} petróleo` : ''}` : 'Escolha as tropas'}</button></div><div class="dois">`;
       const cf = E.buildCost(p, 'fab', s.fab), ck = E.buildCost(p, 'fort', s.fort);
       h += `<button class="bt" data-a="obra" data-o="fab" ${s.fab >= E.MAX_FAB || p.din < cf ? 'disabled' : ''}>Fábrica ${s.fab}/${E.MAX_FAB}<br><span class="mut">${s.fab >= E.MAX_FAB ? 'máximo' : cf}</span></button><button class="bt" data-a="obra" data-o="fort" ${s.fort >= E.MAX_FORT || p.din < ck ? 'disabled' : ''}>Forte ${s.fort}/${E.MAX_FORT}<br><span class="mut">${s.fort >= E.MAX_FORT ? 'máximo' : ck}</span></button></div>`;
     }
@@ -257,7 +257,7 @@ function jPesquisa() {
 }
 function jCartas() { const p = eu(); abre('cartas', `<h2>Cartas de operação</h2><p class="mut">Conquiste pelo menos um território no turno para ganhar uma carta (máximo de ${E.HAND}).</p><div class="cartas">${p.cards.map((c, n) => `<button data-a="carta" data-v="${n}" ${minhaVez() ? '' : 'disabled'}><b>${E.CARDS[c].nome}</b><span>${E.CARDS[c].txt}</span></button>`).join('') || '<p>Você ainda não tem cartas.</p>'}</div>`); }
 const AJUDA = `<div class="aj"><div><h3>Como vencer</h3>Tenha o número de cidades estratégicas (★) mostrado no topo da tela no começo do seu turno, ou elimine todos os rivais.</div>
-<div><h3>No seu turno, em qualquer ordem</h3><ul><li><b>Recrute</b> em territórios ligados à sua capital. Recrutas só agem no turno seguinte.</li><li><b>Ataque</b> clicando num território seu e depois num vizinho com contorno vermelho.</li><li><b>Mova</b> tropas por qualquer caminho dentro do seu território.</li><li><b>Construa</b> fábricas (+20 por turno, liberam tanques e aviões) e fortes.</li><li><b>Pesquise</b> uma tecnologia.</li></ul></div>
+<div><h3>No seu turno, em qualquer ordem</h3><ul><li><b>Recrute</b> em territórios ligados à sua capital. Eles já podem agir no mesmo turno.</li><li><b>Sem limite de ações:</b> as mesmas tropas podem atacar e mover quantas vezes você quiser no turno.</li><li><b>Ataque</b> clicando num território seu e depois num vizinho com contorno vermelho.</li><li><b>Mova</b> tropas por qualquer caminho dentro do seu território.</li><li><b>Construa</b> fábricas (+20 por turno, liberam tanques e aviões) e fortes.</li><li><b>Pesquise</b> uma tecnologia.</li></ul></div>
 <div><h3>Tropas</h3><ul><li><b>Infantaria:</b> barata e boa na defesa.</li><li><b>Tanques:</b> o melhor ataque. Custam petróleo.</li><li><b>Aviões:</b> atacam junto ou bombardeiam sozinhos a até 2 territórios. Não conquistam sem tropa terrestre.</li></ul></div>
 <div><h3>O que decide uma guerra</h3><ul><li>Só 10 tropas de cada lado atiram por rodada, então defender com 10 já segura muita coisa.</li><li>Cerco: território cortado da capital não recruta e luta 25% pior.</li><li>Tomar a capital do rival rouba metade do dinheiro dele.</li><li>Dominar um continente inteiro dá bônus: ${Object.values(CONT).map((c) => `${c.nome} ${c.bonus}`).join(', ')}.</li><li>Linhas pontilhadas no mar são rotas de invasão.</li></ul></div></div>`;
 function jMenu() { abre('menu', `<h2>Menu</h2>${modo === 'net' ? `<p class="mut">Sala ${esc(net.sala)}</p>` : ''}<div class="col" style="max-width:330px"><button class="bt lg" data-a="ajuda">Como jogar</button><button class="bt lg" data-a="som">${som ? 'Desligar som' : 'Ligar som'}</button><button class="bt lg" data-a="ver">Ver mapa inteiro</button><button class="bt lg" data-a="sair">Voltar ao início</button>${G.fase === 'play' && eu().vivo ? '<button class="bt lg" data-a="rende">Render-se</button>' : ''}</div><p class="mut" style="margin-top:10px">${modo === 'net' ? 'Você pode sair e voltar pelo mesmo link, neste mesmo navegador.' : 'O treino fica salvo neste navegador.'}</p>`); }
