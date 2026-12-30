@@ -3,7 +3,7 @@
 Três jogos online no mesmo site. A página inicial deixa escolher.
 
 - **Fronte** (`/fronte/`): guerra e estratégia por turnos, até 4 jogadores.
-- **Peteleco** (`/peteleco/`): futebol de tampinha em 3D e primeira pessoa, com mira simultânea, 1 contra 1. No modo Confronto, as tampinhas evoluem entre as partidas e a sala fica guardada por 60 dias.
+- **Peteleco** (`/peteleco/`): futebol de tampinha em 3D e primeira pessoa, com mira simultânea, até 4 pessoas divididas em dois times (time vazio joga com bot). No modo Confronto, as tampinhas evoluem entre as partidas e a sala fica guardada por 60 dias.
 - **Golfe Sujo** (`/golfe/`): minigolfe com armadilhas colocadas pelos jogadores, até 4 pessoas.
 
 ## Colocar no ar (Vercel)

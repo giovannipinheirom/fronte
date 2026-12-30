@@ -23,26 +23,41 @@ function fechaPartida(g, venceu) {
   best.craque = true; g.raca[1 - venceu]++; // quem perdeu ganha 1 ponto livre, para a disputa não desandar
 }
 
-export const nova = () => ({ v: 1, fase: 'lobby', cfg: { gols: 3, tempo: 15, pod: true, cones: false, conf: false }, time: [], raca: [0, 0], pl: [], plac: [0, 0], hist: [0, 0], seq: { p: -1, n: 0 }, zoa: [], zn: 0, n: 0, rev: [false, false], ate: 0, form: ['losango', 'losango'] });
-export function entra(g, nome) { if (g.pl.length >= 2) erro('A sala já tem dois jogadores.'); g.pl.push({ nome: limpo(nome) }); g.time.push(time(g.time.flat().map((c) => c.nome))); return g.pl.length - 1; }
+// pl = jogadores: { nome, t (time 0 ou 1), bot? }. Um time pode ter de 1 a 4 pessoas; as 4 tampinhas são repartidas entre elas
+export const MAXJ = 4;
+export const nova = () => { const a = time([]); return { v: 1, fase: 'lobby', cfg: { gols: 3, tempo: 15, pod: true, cones: false, conf: false, nivel: 'normal' }, time: [a, time(a.map((c) => c.nome))], raca: [0, 0], pl: [], plac: [0, 0], hist: [0, 0], seq: { p: -1, n: 0 }, zoa: [], zn: 0, n: 0, rev: [], ate: 0, form: ['losango', 'losango'] }; };
+export function migra(g) { // salas criadas antes dos times: jogador 0 no time 0, jogador 1 no time 1
+  g.pl.forEach((p, i) => { p.t ??= i; }); g.cfg.nivel ??= 'normal'; while (g.time.length < 2) g.time.push(time(g.time.flat().map((c) => c.nome))); return g;
+}
+export const doTime = (g, t) => g.pl.map((_, i) => i).filter((i) => g.pl[i].t === t);
+export const tampas = (g, p) => { const m = doTime(g, g.pl[p].t), k = m.indexOf(p); return [0, 1, 2, 3].filter((i) => i % m.length === k); };
+export function entra(g, nome, bot = false, t) {
+  if (g.fase !== 'lobby') erro('A partida está rolando. Peça para voltarem para a sala.'); if (g.pl.length >= MAXJ) erro('A sala está cheia (máximo de 4).');
+  g.pl.push({ nome: limpo(nome), t: t ?? (doTime(g, 1).length < doTime(g, 0).length ? 1 : 0), ...(bot ? { bot } : {}) }); return g.pl.length - 1;
+}
 export function config(g, me, c) {
   if (me !== 0) erro('Só quem criou a sala muda as regras.'); if (g.fase !== 'lobby') erro('A partida já começou.');
   if ([1, 3, 5].includes(c?.gols)) g.cfg.gols = c.gols; if ([10, 15, 25].includes(c?.tempo)) g.cfg.tempo = c.tempo;
+  if (own(NIVEIS, c?.nivel)) g.cfg.nivel = c.nivel;
   for (const k of ['pod', 'cones', 'conf']) if (typeof c?.[k] === 'boolean') g.cfg[k] = c[k];
 }
 export function comeca(g, now) {
-  if (g.pl.length < 2) erro('Espere seu amigo entrar.'); if (g.fase !== 'lobby' && g.fase !== 'fim') erro('A partida já começou.');
-  Object.assign(g, { plac: [0, 0], jog: null, seca: 0, rev: [false, false], mao: [[], []], itens: [] }); for (const c of g.time.flat()) c.st = zero(); formacao(g, now, 8000);
+  if (g.pl.length < 2) erro('Espere alguém entrar.'); if (g.fase !== 'lobby' && g.fase !== 'fim') erro('A partida já começou.');
+  Object.assign(g, { plac: [0, 0], jog: null, seca: 0, mao: [[], []], itens: [] }); for (const c of g.time.flat()) c.st = zero();
+  for (const t of [0, 1]) if (!doTime(g, t).length) { g.pl.push({ nome: 'Bot ' + NIVEIS[g.cfg.nivel][0], t, bot: true }); }
+  g.rev = g.pl.map((p) => !!p.bot); formacao(g, now, 8000);
 }
-function formacao(g, now, ms) { g.fase = 'forma'; g.ok = [false, false]; g.itens = []; g.seca = 0; g.pos = saida(...g.form); g.ate = now + ms; }
+function formacao(g, now, ms) { g.fase = 'forma'; g.ok = g.pl.map(() => false); g.pl.forEach((p, i) => { if (p.bot && !g.solo) { g.form[p.t] = sorteia(Object.keys(FORMA)); g.ok[i] = true; } }); g.itens = []; g.seca = 0; g.pos = saida(...g.form); g.ate = now + ms; }
+const zeros = () => Array.from({ length: N }, () => [0, 0]);
 function mira(g, now) {
-  g.fase = 'mira'; g.n++; g.aims = [null, null]; g.pod = [null, null]; g.ok = [false, false]; g.ate = now + g.cfg.tempo * 1000;
+  g.fase = 'mira'; g.n++; g.aims = [zeros(), zeros()]; g.pod = [null, null]; g.ok = g.pl.map(() => false); g.ate = now + g.cfg.tempo * 1000;
   if (g.cfg.pod && g.itens.length < 2 && Math.random() < 0.75) for (let k = 0; k < 40; k++) { // novo poder longe de todo mundo
     const x = Math.round(W * 0.25 + Math.random() * W * 0.5), y = Math.round(60 + Math.random() * (H - 120));
     if ([...g.pos, ...g.itens, ...(g.cfg.cones ? CONES : [])].every((p) => (p[0] - x) ** 2 + (p[1] - y) ** 2 > 90 * 90)) { g.itens.push([x, y, sorteia(Object.keys(PODER))]); break; }
   }
+  g.pl.forEach((p, i) => { if (!p.bot || g.solo) return; const it = botMira(g, p.t, g.cfg.nivel); let x; while (!(x = it.next()).done); g.aims[p.t] = x.value.aims; g.pod[p.t] = x.value.pod; g.ok[i] = true; });
 }
-const prontos = (g) => g.ok[0] && g.ok[1];
+const prontos = (g) => !!g.ok?.length && g.ok.every(Boolean);
 export const proximo = (g) => (g.fase === 'mira' ? (prontos(g) ? 0 : g.ate + FOLGA) : g.fase === 'forma' ? (prontos(g) ? 0 : g.ate) : g.fase === 'anima' ? g.ate : Infinity);
 export function avanca(g, now) { // uma etapa por vez
   if (proximo(g) > now) return false;
@@ -55,12 +70,16 @@ export function avanca(g, now) { // uma etapa por vez
   } else if (g.fase === 'anima') {
     const q = g.jog.gol; if (q < 0) { g.seca++; mira(g, now); return true; }
     g.plac[q]++;
-    if (g.plac[q] >= g.cfg.gols) { g.fase = 'fim'; g.hist[q]++; g.seq = { p: q, n: g.seq.p === q ? g.seq.n + 1 : 1 }; if (g.cfg.conf) fechaPartida(g, q); } else formacao(g, now, 9000);
+    if (g.plac[q] >= g.cfg.gols) { g.fase = 'fim'; g.hist[q]++; g.seq = { p: q, n: g.seq.p === q ? g.seq.n + 1 : 1 }; if (g.cfg.conf) { fechaPartida(g, q); g.pl.forEach((p) => p.bot && botEvolui(g, p.t)); } } else formacao(g, now, 9000);
   } else { g.pos = saida(...g.form); mira(g, now); }
   return true;
 }
 const atributos = (g) => (g.cfg.conf ? g.time.map((t) => t.map(({ f, p, c }) => ({ f, p, c }))) : null);
-export function age(g, me, a, now) {
+function botEvolui(g, t) { for (const c of g.time[t]) while (c.pts > 0 && c.f + c.p + c.c < 3 * NIVEL) { const k = sorteia(Object.keys(ATR).filter((x) => c[x] < NIVEL)); c[k]++; c.pts--; } const l = g.time[t].filter((c) => c.f + c.p + c.c < 3 * NIVEL); while (g.raca[t] > 0 && l.length) { const c = sorteia(l), k = Object.keys(ATR).find((x) => c[x] < NIVEL); if (!k) break; c[k]++; g.raca[t]--; } }
+export function age(g, eu, a, now) { // eu = jogador; me = time dele
+  const me = g.pl[eu].t;
+  if (a.t === 'lado') { if (g.fase !== 'lobby') erro('Só dá para trocar de time na sala.'); if (a.lado !== 0 && a.lado !== 1) erro('Time inválido.'); g.pl[eu].t = a.lado; return; }
+  if (a.t === 'sala') { if (g.fase !== 'fim') erro('A partida ainda não acabou.'); if (eu !== 0) erro('Só quem criou a sala pode voltar.'); g.pl = g.pl.filter((p) => !p.bot); g.fase = 'lobby'; return; }
   if (['upar', 'nome', 'sobe'].includes(a.t)) { // cuidar do time, só entre as partidas
     if (!g.cfg.conf) erro('Só vale no Confronto.'); if (g.fase !== 'lobby' && g.fase !== 'fim') erro('Só dá para mexer no time entre as partidas.');
     const T = g.time[me], c = T[a.i]; if (!Number.isInteger(a.i) || !c) erro('Tampinha inválida.');
@@ -69,26 +88,28 @@ export function age(g, me, a, now) {
     else { if (!own(ATR, a.k)) erro('Atributo inválido.'); if (c[a.k] >= NIVEL) erro('Já está no máximo.'); if (c.pts > 0) c.pts--; else if (g.raca[me] > 0) g.raca[me]--; else erro('Sem pontos de evolução.'); c[a.k]++; }
     return;
   }
-  if (a.t === 'mira') {
-    if (g.fase !== 'mira' || a.n !== g.n) erro('O tempo acabou.'); if (g.ok[me]) erro('Você já confirmou.');
-    if (!Array.isArray(a.aims) || a.aims.length !== N) erro('Mira inválida.');
-    if (a.pod != null && !g.mao[me].includes(a.pod)) erro('Você não tem esse poder.');
-    g.pod[me] = a.pod ?? null;
-    g.aims[me] = a.aims.map((v) => {
-      if (!Array.isArray(v) || v.length !== 2 || !v.every(Number.isFinite)) return [0, 0];
-      const d = Math.sqrt(v[0] * v[0] + v[1] * v[1]), f = d > 1 ? 1 / d : 1; return [Math.round(v[0] * f * 1000) / 1000, Math.round(v[1] * f * 1000) / 1000];
-    });
-    if (a.ok === true) g.ok[me] = true;
-  } else if (a.t === 'forma') { if (g.fase !== 'forma') erro('O tempo acabou.'); if (!own(FORMA, a.f)) erro('Formação inválida.'); g.form[me] = a.f; g.ok[me] = true; }
-  else if (a.t === 'zoa') { if (!ZOA[a.i]) erro('Reação inválida.'); g.zoa.push({ n: ++g.zn, p: me, i: a.i }); g.zoa = g.zoa.slice(-6); return; }
-  else if (a.t === 'rev') { if (g.fase !== 'fim') erro('A partida ainda não acabou.'); g.rev[me] = true; if (g.rev[0] && g.rev[1]) comeca(g, now); return; }
+  if (a.t === 'mira' || a.t === 'pod') {
+    if (g.fase !== 'mira' || a.n !== g.n) erro('O tempo acabou.'); if (g.ok[eu]) erro('Você já confirmou.');
+    if (a.pod !== undefined) { if (a.pod !== null && !g.mao[me].includes(a.pod)) erro('Seu time não tem esse poder.'); g.pod[me] = a.pod; } // o poder é do time: vale a última escolha
+    if (a.t === 'mira') {
+      if (!Array.isArray(a.aims) || a.aims.length !== N) erro('Mira inválida.');
+      for (const i of tampas(g, eu)) { const v = a.aims[i]; if (!Array.isArray(v) || v.length !== 2 || !v.every(Number.isFinite)) { g.aims[me][i] = [0, 0]; continue; } const d = Math.sqrt(v[0] * v[0] + v[1] * v[1]), f = d > 1 ? 1 / d : 1; g.aims[me][i] = [Math.round(v[0] * f * 1000) / 1000, Math.round(v[1] * f * 1000) / 1000]; }
+      if (a.ok === true) g.ok[eu] = true;
+    }
+  } else if (a.t === 'forma') { if (g.fase !== 'forma') erro('O tempo acabou.'); if (!own(FORMA, a.f)) erro('Formação inválida.'); g.form[me] = a.f; g.ok[eu] = true; }
+  else if (a.t === 'zoa') { if (!ZOA[a.i]) erro('Reação inválida.'); g.zoa.push({ n: ++g.zn, p: eu, i: a.i }); g.zoa = g.zoa.slice(-6); return; }
+  else if (a.t === 'rev') { if (g.fase !== 'fim') erro('A partida ainda não acabou.'); g.rev[eu] = true; if (g.rev.every(Boolean)) comeca(g, now); return; }
   else erro('Ação desconhecida.');
   if (prontos(g)) avanca(g, now);
 }
-export function visao(g, me) { // a mira, o poder escolhido e a formação do rival são segredo
-  const o = JSON.parse(JSON.stringify(g)), r = 1 - me; o.me = me;
-  if (o.fase === 'mira') { o.aims[r] = null; o.pod[r] = null; }
-  if (o.fase === 'forma') { o.form[r] = null; o.pos = null; }
+// O que cada um vê. Quem é do mesmo time vê a mira do parceiro; a mira, o poder e a formação do rival são segredo.
+// Para a tela: me = meu time, eu = meu número, gente = jogadores, pl = nomes por time, ok e rev = [eu, resto] na posição de cada time
+export function visao(g, eu) {
+  const o = JSON.parse(JSON.stringify(g)), me = g.pl[eu].t, r = 1 - me, par = (x, y) => (me === 0 ? [x, y] : [y, x]), nome = (t) => doTime(g, t).map((i) => g.pl[i].nome).join(' e ');
+  Object.assign(o, { me, eu, gente: o.pl, pl: [{ nome: nome(0) }, { nome: nome(1) }], ctl: tampas(g, eu), dono: [0, 1].map((t) => { const m = doTime(g, t); return m.length ? [0, 1, 2, 3].map((i) => m[i % m.length]) : []; }) });
+  const l = g.fase === 'fim' ? g.rev : g.ok; o.falta = l ? g.pl.filter((_, i) => i !== eu && !l[i]).map((p) => p.nome) : [];
+  if (g.ok) o.ok = par(g.ok[eu], g.ok.every((x, i) => i === eu || x)); o.rev = par(!!g.rev[eu], g.rev.every((x, i) => i === eu || x));
+  if (o.fase === 'mira') { o.aims[r] = null; o.pod[r] = null; } if (o.fase === 'forma') { o.form[r] = null; o.pos = null; }
   return o;
 }
 

@@ -27,13 +27,13 @@ async function run(b) {
     if (room === 'igual') return { igual: true, agora: Date.now() };
     if (!room) throw err('Sala não encontrada. Ela pode ter expirado.', 404);
     const me = quem(room); if (me < 0) throw err('Você não está nessa sala.', 403);
-    const old = room.g.v;
-    if (R.avanca(room.g, Date.now())) { room.g.v = old + 1; if (!(await store.put(sala, old, old + 1, room, prox(room.g)))) { const r = await store.get(sala); if (r) return pack(r, me); } }
+    const old = room.g.v; R.migra(room.g);
+    if (R.avanca(room.g, Date.now())) { room.g.v = old + 1; if (!(await store.put(sala, old, old + 1, room, prox(room.g)))) { const r = await store.get(sala); if (r) { R.migra(r.g); return pack(r, me); } } }
     return pack(room, me);
   }
   for (let k = 0; k < 12; k++) {
     const room = await store.get(sala); if (!room) throw err('Sala não encontrada. Ela pode ter expirado.', 404);
-    const g = room.g, old = g.v; let me = quem(room), tok;
+    const g = R.migra(room.g), old = g.v; let me = quem(room), tok;
     if (b.op === 'entrar') { if (me >= 0) return { sala, tok: b.tok, ...pack(room, me) }; me = R.entra(g, b.nome); tok = randomBytes(16).toString('hex'); room.toks.push(tok); }
     else {
       if (me < 0) throw err('Você não está nessa sala.', 403);
