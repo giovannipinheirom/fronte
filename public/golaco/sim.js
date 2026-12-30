@@ -1,43 +1,45 @@
 // Futebol de arena em tempo real. Roda 60 vezes por segundo no aparelho de quem criou a sala; os outros só preveem o próprio jogador.
 export const DT = 1 / 60, RB = 0.24, TETO = 7.5, ARENA = { 1: { L: 17, W: 10, gw: 2.3, gh: 2.3, ax: 5.6, az: 4.8 }, 2: { L: 22, W: 13, gw: 2.8, gh: 2.5, ax: 6.8, az: 5.8 } };
-export const B = { corre: 1, chuta: 2, passa: 4, bote: 8, finta: 16 }, NIVEIS = { facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' };
+export const B = { corre: 1, chuta: 2, passa: 4, bote: 8, finta: 16, roleta: 32, chapeu: 64, caneta: 128, elastico: 256 }, TUDO = 511,
+  DRIBLE = { fin: { b: 16, t: 0.3, st: 20, cd: 1.0 }, rol: { b: 32, t: 0.52, st: 26, cd: 1.35 }, cha: { b: 64, t: 0.34, st: 24, cd: 1.3 }, can: { b: 128, t: 0.38, st: 24, cd: 1.3 }, ela: { b: 256, t: 0.42, st: 24, cd: 1.25 } }, NIVEIS = { facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' };
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), hip = Math.hypot, aprox = (a, b, d) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d)), dAng = (a, b) => { let d = (b - a) % 6.283185; if (d > Math.PI) d -= 6.283185; if (d < -Math.PI) d += 6.283185; return d; };
 const lado = (t) => (t ? 1 : -1); // o time 0 defende o gol de x negativo
 export const naArea = (A, p) => p.x * lado(p.time) > A.L - A.ax && Math.abs(p.z) < A.az;
 
+// Durante o drible o carrinho passa direto; depois dele há uma pausa em que a bola fica exposta.
 export function nova(cfg, elenco) { // elenco: [{ nome, time, bot }]
   const S = { n: cfg.n, dur: cfg.tempo, niv: cfg.nivel, fase: 'conta', ft: 3.2, rel: cfg.tempo, gols: [0, 0], ouro: false, b: {}, j: [], ev: [], en: 0, ult: null, t: 0 };
-  S.j = elenco.map((e) => ({ nome: e.nome, time: e.time, bot: !!e.bot, x: 0, z: 0, vx: 0, vz: 0, yaw: 0, st: 100, e: '', et: 0, dx: 0, dz: 0, cd: 0, bl: 0, ch: 0, tb: 0, tc: 0, ant: 0, mao: 0, q: 0, sg: 0, sa: 0, sd: 0, sr: 0, ia: null })); saida(S); return S;
+  S.j = elenco.map((e) => ({ nome: e.nome, time: e.time, bot: !!e.bot, x: 0, z: 0, vx: 0, vz: 0, yaw: 0, st: 100, e: '', et: 0, dx: 0, dz: 0, cd: 0, bl: 0, ch: 0, tb: 0, tc: 0, ant: 0, mao: 0, q: 0, sg: 0, sa: 0, sd: 0, sr: 0, ia: null, ro: 0, dr: 0 })); saida(S, -1); return S;
 }
-function saida(S) {
-  const A = ARENA[S.n], c = [0, 0]; for (const p of S.j) { const k = c[p.time]++, s = lado(p.time); Object.assign(p, { x: s * (k ? A.L * 0.62 : 5.5), z: k ? 1.5 : 0, vx: 0, vz: 0, yaw: p.time ? Math.PI : 0, st: 100, e: '', et: 0, cd: 0, bl: 0, ch: 0, tb: 0, mao: 0, ia: null }); }
-  S.b = { x: 0, y: 1.6, z: 0, vx: 0, vy: 0, vz: 0, d: -1, ut: -1, pen: -1 };
+function saida(S, t) { // t = time que tomou o gol e sai com a bola (-1: bola no meio, de ninguém)
+  const A = ARENA[S.n], c = [0, 0], q = t < 0 ? -1 : Math.max(S.j.findIndex((p) => p.time === t && !p.bot), -1), dono = t < 0 ? null : S.j[q] || S.j.find((p) => p.time === t); for (const p of [...S.j].sort((a, b) => (b === dono) - (a === dono))) { const k = c[p.time]++, s = lado(p.time); Object.assign(p, { x: s * (k ? A.L * 0.62 : p === dono ? 1 : 5.5), z: k ? 1.5 : 0, vx: 0, vz: 0, yaw: p.time ? Math.PI : 0, st: 100, e: '', et: 0, cd: 0, bl: 0, ch: 0, tb: 0, mao: 0, ia: null, ro: 0, dr: 0 }); }
+  S.b = { x: 0, y: 1.6, z: 0, vx: 0, vy: 0, vz: 0, d: -1, ut: -1, pen: -1, im: 0, can: 0 }; if (dono) { const k = S.j.indexOf(dono); Object.assign(S.b, { x: dono.x - lado(t) * 0.72, y: RB, d: k, ut: k }); }
 }
 const ev = (S, t, x, y, z, i = -1, f = 1) => { S.ev.push([++S.en, t, +x.toFixed(1), +y.toFixed(1), +z.toFixed(1), i, +f.toFixed(1)]); if (S.ev.length > 14) S.ev.shift(); };
 
 // Movimento de um jogador (também usado na previsão do convidado). i = { mx, mz, yaw, pit, b }
-export function move(p, i, A, com, livre) {
+export function move(p, i, A, com, livre, bola) { // bola: posição da bola, para o bote sair na direção dela
   const dt = DT, ap = i.b & ~p.ant, m = hip(i.mx, i.mz), mx = m > 1 ? i.mx / m : i.mx, mz = m > 1 ? i.mz / m : i.mz; p.cd = Math.max(0, p.cd - dt); p.bl = Math.max(0, p.bl - dt); let novo = '';
   if (livre && !p.e) {
-    if (ap & B.bote && p.cd <= 0 && !com) { const g = naArea(A, p), a = m > 0.2 ? Math.atan2(mz, mx) : i.yaw; p.e = g ? 'def' : 'car'; p.et = g ? 0.52 : 0.5; p.dx = Math.cos(a); p.dz = Math.sin(a); p.cd = g ? 1.0 : 1.25; p.st = Math.max(0, p.st - 10); p.ch = 0; novo = p.e; }
-    else if (ap & B.finta && p.cd <= 0 && p.st >= 22) { const a = m > 0.2 ? Math.atan2(mz, mx) : i.yaw; p.e = 'fin'; p.et = 0.3; p.dx = Math.cos(a); p.dz = Math.sin(a); p.cd = 0.75; p.st -= 22; novo = 'fin'; }
+    if (ap & B.bote && p.cd <= 0 && !com) { const g = naArea(A, p); let a = m > 0.2 ? Math.atan2(mz, mx) : i.yaw; if (bola && !g) { const x = bola.x + (bola.rx || 0) * 0.1 - p.x, z = bola.z + (bola.rz || 0) * 0.1 - p.z, q = Math.atan2(z, x); if (hip(x, z) < 3.4 && Math.abs(dAng(a, q)) < 1.35) a = q; } p.dr = 0; p.e = g ? 'def' : 'car'; p.et = g ? 0.52 : 0.5; p.dx = Math.cos(a); p.dz = Math.sin(a); p.cd = g ? 0.95 : 0.95; p.st = Math.max(0, p.st - 10); p.ch = 0; novo = p.e; }
+    else if (p.cd <= 0 && !p.mao) for (const k in DRIBLE) { const D = DRIBLE[k]; if (!(ap & D.b) || p.st < D.st || (!com && k !== 'fin')) continue; let a = m > 0.2 ? Math.atan2(mz, mx) : i.yaw; if (k === 'ela') a = i.yaw + (m > 0.2 && dAng(i.yaw, a) < -0.1 ? -0.8 : 0.8); p.e = novo = k; p.et = D.t; p.dx = Math.cos(a); p.dz = Math.sin(a); p.cd = D.cd; p.st -= D.st; p.ch = 0; break; }
   }
   let vx = 0, vz = 0, ac = 48;
-  if (p.e) { p.et -= dt; const k = { car: 12.5 * Math.max(0.25, p.et / 0.5), def: 10.5 * Math.max(0.2, p.et / 0.52), fin: 11.5, lev: 0, tonto: 0 }[p.e] ?? 0; vx = p.dx * k; vz = p.dz * k; ac = p.e === 'tonto' ? 16 : p.e === 'lev' ? 30 : 160; if (p.et <= 0) { if (p.e === 'car' || p.e === 'def') { p.et = p.e === 'def' ? 0.28 : 0.34; p.e = 'lev'; } else p.e = ''; } }
-  else if (livre) { const co = i.b & B.corre && p.st > 1 && m > 0.3 && !p.mao; let v = co ? 8.9 : 6.1; if (com) v *= co ? 0.92 : 0.97; if (i.b & B.chuta) v *= 0.75; if (co) p.st = Math.max(0, p.st - 21 * dt); vx = mx * v; vz = mz * v; if (!co) p.st = Math.min(100, p.st + (i.b & B.corre && m > 0.3 ? 6 : 17) * dt); }
+  if (p.e) { p.et -= dt; const k = { car: 14 * Math.max(0.3, p.et / 0.5), def: 10.5 * Math.max(0.2, p.et / 0.52), fin: 11.5, rol: 6.8, cha: 8.6, can: 10, ela: 9.5, lev: 0, tonto: 0 }[p.e] ?? 0; let dx = p.dx, dz = p.dz; if (p.e === 'ela' && p.et > 0.24) { const a = 2 * i.yaw - Math.atan2(dz, dx); dx = Math.cos(a) * 0.75; dz = Math.sin(a) * 0.75; } else if (p.e === 'can') { const a = Math.atan2(dz, dx) + (p.et > 0.17 ? 0.75 : -0.6); dx = Math.cos(a); dz = Math.sin(a); } vx = dx * k; vz = dz * k; ac = p.e === 'tonto' ? 16 : p.e === 'lev' ? 30 : 160; if (p.et <= 0) { if (p.e === 'car' || p.e === 'def') { p.et = p.e === 'def' ? 0.26 : 0.22; p.e = 'lev'; } else p.e = ''; } }
+  else if (livre) { const co = i.b & B.corre && p.st > 1 && m > 0.3 && !p.mao; let v = co ? 8.9 : 6.1; if (com) v *= co ? 0.87 : 0.94; if (i.b & B.chuta) v *= 0.75; if (co) p.st = Math.max(0, p.st - 21 * dt); vx = mx * v; vz = mz * v; if (!co) p.st = Math.min(100, p.st + (i.b & B.corre && m > 0.3 ? 6 : 17) * dt); }
   p.vx = aprox(p.vx, vx, ac * dt); p.vz = aprox(p.vz, vz, ac * dt); p.x = lim(p.x + p.vx * dt, -A.L + 0.45, A.L - 0.45); p.z = lim(p.z + p.vz * dt, -A.W + 0.45, A.W - 0.45);
-  const al = p.e === 'car' || p.e === 'def' || p.e === 'fin' ? Math.atan2(p.dz, p.dx) : i.b & (B.chuta | B.passa) ? i.yaw : m > 0.15 ? Math.atan2(mz, mx) : p.yaw; if (livre) p.yaw += dAng(p.yaw, al) * Math.min(1, dt * 15); return novo;
+  const al = p.e === 'car' || p.e === 'def' || DRIBLE[p.e] ? Math.atan2(p.dz, p.dx) : i.b & (B.chuta | B.passa) ? i.yaw : m > 0.15 ? Math.atan2(mz, mx) : p.yaw; if (livre) p.yaw += dAng(p.yaw, al) * Math.min(1, dt * 15); return novo;
 }
 function chuta(S, k, i, v, el, tipo) { const b = S.b, p = S.j[k], c = Math.cos(el); b.d = -1; b.vx = Math.cos(i.yaw) * c * v; b.vz = Math.sin(i.yaw) * c * v; b.vy = Math.sin(el) * v; b.y = Math.max(b.y, RB); if (b.ut >= 0 && S.j[b.ut].time === p.time && b.ut !== k) b.pen = b.ut; else if (b.ut >= 0 && S.j[b.ut].time !== p.time) b.pen = -1; b.ut = k; p.bl = 0.32; p.mao = 0; p.tb = 0; p.yaw = i.yaw; ev(S, tipo, b.x, b.y, b.z, k, v); }
 
 export function passo(S, ins) { // ins[k] = comando de cada jogador (bots são decididos aqui)
   const A = ARENA[S.n], dt = DT, b = S.b; S.t += dt; S.ft -= dt; const vale = S.fase === 'jogo' || S.fase === 'gol', livre = vale;
   if (S.fase === 'conta' && S.ft <= 0) { S.fase = 'jogo'; ev(S, 'apito', 0, 0, 0); }
-  if (S.fase === 'gol' && S.ft <= 0) { if (S.ouro || Math.abs(S.gols[0] - S.gols[1]) >= 4) return acaba(S); saida(S); S.fase = 'conta'; S.ft = 2.2; }
+  if (S.fase === 'gol' && S.ft <= 0) { if (S.ouro || Math.abs(S.gols[0] - S.gols[1]) >= 4) return acaba(S); saida(S, 1 - S.ult.t); S.fase = 'conta'; S.ft = 2.2; }
   if (S.fase === 'fim') return;
   if (S.fase === 'jogo' && !S.ouro) { S.rel -= dt; if (S.rel <= 0) { S.rel = 0; if (S.gols[0] !== S.gols[1]) return acaba(S); S.ouro = true; ev(S, 'ouro', 0, 0, 0); } }
   S.j.forEach((p, k) => {
-    const i = p.bot ? cerebro(S, k, A) : ins[k] || { mx: 0, mz: 0, yaw: p.yaw, pit: 0, b: 0 }, com = b.d === k, ap = i.b & ~p.ant, sol = ~i.b & p.ant, n = move(p, i, A, com, livre); if (n) ev(S, n, p.x, 0.3, p.z, k);
+    const i = p.bot ? cerebro(S, k, A) : ins[k] || { mx: 0, mz: 0, yaw: p.yaw, pit: 0, b: 0 }, com = b.d === k, ap = i.b & ~p.ant, sol = ~i.b & p.ant, n = move(p, i, A, com, livre, b); if (n) { ev(S, n, p.x, 0.3, p.z, k); if (n === 'cha' || n === 'can') toque(S, k, n); }
     if (vale && !p.e) {
       if (i.b & B.chuta) p.ch = Math.min(1, p.ch + dt / 0.75); if (sol & B.chuta) { p.tb = 0.3; p.tc = p.ch; p.ch = 0; } if (!(i.b & B.chuta) && !(sol & B.chuta)) p.ch = 0; p.tb = Math.max(0, p.tb - dt);
       const d = hip(b.x - p.x, b.z - p.z), al = com || (b.d < 0 && d < 1.55 && b.y < 2.4 && p.bl <= 0);
@@ -46,21 +48,29 @@ export function passo(S, ins) { // ins[k] = comando de cada jogador (bots são d
     } else p.ch = 0;
     p.ant = i.b; p.q = i.q || p.q; if (p.mao) { p.mao = Math.max(0, p.mao - dt); if (b.d !== k || !naArea(A, p)) p.mao = 0; }
   });
-  for (let a = 0; a < S.j.length; a++) for (let c = a + 1; c < S.j.length; c++) { const p = S.j[a], q = S.j[c], dx = q.x - p.x, dz = q.z - p.z, d = hip(dx, dz) || 0.01; if (d < 0.85) { const o = (0.85 - d) / 2; p.x -= (dx / d) * o; p.z -= (dz / d) * o; q.x += (dx / d) * o; q.z += (dz / d) * o; } }
+  for (let a = 0; a < S.j.length; a++) for (let c = a + 1; c < S.j.length; c++) { const p = S.j[a], q = S.j[c], dx = q.x - p.x, dz = q.z - p.z, d = hip(dx, dz) || 0.01; if (d < 0.85 && !['can', 'rol', 'cha'].includes(p.e) && !['can', 'rol', 'cha'].includes(q.e)) { const o = (0.85 - d) / 2; p.x -= (dx / d) * o; p.z -= (dz / d) * o; q.x += (dx / d) * o; q.z += (dz / d) * o; } }
   bola(S, A, vale);
 }
+function toque(S, k, n) { // chapéu (por cima) e caneta (por baixo): a bola sai do pé e os rivais não alcançam por um instante
+  const b = S.b, p = S.j[k], v = n === 'cha' ? 8 : 11.5; b.d = -1; b.ut = k; b.vx = p.dx * v; b.vz = p.dz * v; b.vy = n === 'cha' ? 8.5 : 0; b.y = RB; b.im = n === 'cha' ? 0.6 : 0.42; b.can = n === 'can' ? 1 : 0; p.bl = n === 'cha' ? 0.4 : 0.3;
+}
 function acaba(S) { S.fase = 'fim'; S.ft = 0; ev(S, 'fim', 0, 0, 0); }
-function toma(S, k, ma) { const b = S.b, p = S.j[k]; if (b.ut !== k) b.pen = b.ut >= 0 && S.j[b.ut].time === p.time ? b.ut : -1; b.d = k; b.ut = k; b.vx = b.vy = b.vz = 0; p.mao = ma ? 4 : 0; }
+function toma(S, k, ma) { const b = S.b, p = S.j[k]; if (b.ut !== k) b.pen = b.ut >= 0 && S.j[b.ut].time === p.time ? b.ut : -1; b.d = k; b.ut = k; b.vx = b.vy = b.vz = 0; b.im = b.can = 0; for (const q of S.j) q.ro = 0; p.mao = ma ? 4 : 0; }
+function rouba(S, k, tonto) { const b = S.b, p = S.j[k], o = S.j[b.d]; o.e = 'tonto'; o.et = tonto; o.dx = o.dz = 0; o.bl = tonto + 0.1; o.ch = 0; p.sr++; p.e = ''; p.et = 0; p.ro = 0; p.cd = Math.min(p.cd, 0.35); ev(S, 'roubo', b.x, 0.4, b.z, k); toma(S, k, false); }
 function bola(S, A, vale) {
   const b = S.b, dt = DT; if (S.fase === 'conta') { b.y = RB + 0.02; return; }
+  b.im = Math.max(0, b.im - dt); const seu = b.ut >= 0 ? S.j[b.ut].time : -1, longe = (p) => b.im > 0 && p.time !== seu; // bola em chapéu ou caneta
+  if (vale && b.can && b.im > 0) S.j.forEach((p, k) => { if (p.time !== seu && p.e !== 'tonto' && p.e !== 'def' && hip(b.x - p.x, b.z - p.z) < 0.75) { p.e = 'tonto'; p.et = 0.42; p.dx = p.dz = 0; ev(S, 'caneta', b.x, 0.3, b.z, b.ut, k); } });
+  if (vale && b.d >= 0) { const o = S.j[b.d]; S.j.forEach((p, k) => { // chegar junto e encostar na bola também rouba, sem precisar de carrinho
+    if (p.time === o.time) return; if (p.e || p.bl > 0 || o.mao || DRIBLE[o.e] || hip(b.x - p.x, b.z - p.z) > (p.bot ? 0.95 : 1.2)) return (p.ro = Math.max(0, p.ro - dt)); p.ro += dt; if (b.d >= 0 && p.ro > (p.bot ? { facil: 0.75, normal: 0.5, dificil: 0.35 }[S.niv] : 0.22)) rouba(S, k, 0.25); }); }
   // disputas: carrinho e defesa
   if (vale) S.j.forEach((p, k) => {
-    if (p.e !== 'car' && p.e !== 'def') return; const gk = p.e === 'def', al = gk ? 1.45 : 1.05, px = p.x + p.dx * (gk ? 0.5 : 0.45), pz = p.z + p.dz * (gk ? 0.5 : 0.45), d = hip(b.x - px, b.z - pz); if (d > al || b.y > (gk ? 2.45 : 0.9) || b.d === k || p.bl > 0) return;
-    if (b.d >= 0) { const o = S.j[b.d]; if (o.time === p.time || o.mao || o.e === 'fin') return; o.e = 'tonto'; o.et = 0.5; o.dx = o.dz = 0; o.bl = 0.55; p.sr++; b.d = -1; b.ut = k; b.pen = -1; b.vx = p.dx * 6.5; b.vz = p.dz * 6.5; b.vy = 1.5; ev(S, 'roubo', b.x, 0.4, b.z, k); p.et = Math.min(p.et, 0.12); return; }
+    if (p.e !== 'car' && p.e !== 'def') return; const gk = p.e === 'def', al = gk ? 1.5 : p.bot ? 1.05 : 1.4, px = p.x + p.dx * (gk ? 0.5 : 0.45), pz = p.z + p.dz * (gk ? 0.5 : 0.45), d = hip(b.x - px, b.z - pz); if (d > al || b.y > (gk ? 2.45 : 0.9) || b.d === k || p.bl > 0 || (longe(p) && !gk)) return;
+    if (b.d >= 0) { const o = S.j[b.d]; if (o.time === p.time || o.mao) return; if (DRIBLE[o.e]) { if (!p.dr) { p.dr = 1; ev(S, 'drible', b.x, 0.4, b.z, b.d, k); } return; } rouba(S, k, 0.5); return; }
     const v = hip(b.vx, b.vy, b.vz), cont = b.ut >= 0 && S.j[b.ut].time !== p.time; if (gk) { const amea = cont && v > 9; if (amea) { p.sd++; ev(S, 'defesa', b.x, b.y, b.z, k, v); } if (v < 25) toma(S, k, true); else { b.vx = -b.vx * 0.35 + p.dx * 3; b.vz = p.dz * 7 + b.vz * 0.2; b.vy = 4; b.ut = k; p.bl = 0.4; } } else if (v < 13) toma(S, k, false); else { b.vx = -b.vx * 0.3 + p.dx * 5; b.vz = -b.vz * 0.3 + p.dz * 5; b.vy = 3; b.ut = k; p.bl = 0.35; ev(S, 'bloqueio', b.x, b.y, b.z, k, v); }
   });
-  if (b.d < 0 && vale) { let m = 1e9, q = -1; S.j.forEach((p, k) => { const d = hip(b.x - p.x, b.z - p.z); if (!p.e && p.bl <= 0 && p.tb <= 0 && b.y < 1.5 && d < 0.95 && d < m) { m = d; q = k; } }); if (q >= 0) { const p = S.j[q], v = hip(b.vx - p.vx, b.vz - p.vz), cont = b.ut >= 0 && S.j[b.ut].time !== p.time; if (v < 21 || !cont) toma(S, q, false); else { b.vx *= -0.28; b.vz = b.vz * -0.2 + (Math.random() - 0.5) * 7; b.vy = 3.5; b.ut = q; p.bl = 0.3; ev(S, 'bloqueio', b.x, b.y, b.z, q, v); } } }
-  if (b.d >= 0) { const p = S.j[b.d]; if (p.e === 'tonto' || p.e === 'lev') { if (p.e === 'tonto') { b.d = -1; return; } } const co = hip(p.vx, p.vz) > 7, l = p.mao ? 0.5 : co ? 1.0 : 0.72, tx = p.x + Math.cos(p.yaw) * l, tz = p.z + Math.sin(p.yaw) * l, k = Math.min(1, dt * 22), ax = b.x, az = b.z; b.x = lim(b.x + (tx - b.x) * k, -A.L + RB, A.L - RB); b.z = lim(b.z + (tz - b.z) * k, -A.W + RB, A.W - RB); b.y += ((p.mao ? 1.15 : RB) - b.y) * k; b.rx = (b.x - ax) / dt; b.rz = (b.z - az) / dt; return; }
+  if (b.d < 0 && vale) { let m = 1e9, q = -1; S.j.forEach((p, k) => { const d = hip(b.x - p.x, b.z - p.z); if (!longe(p) && !p.e && p.bl <= 0 && p.tb <= 0 && b.y < 1.5 && d < 0.95 && d < m) { m = d; q = k; } }); if (q >= 0) { const p = S.j[q], v = hip(b.vx - p.vx, b.vz - p.vz), cont = b.ut >= 0 && S.j[b.ut].time !== p.time; if (v < 21 || !cont) toma(S, q, false); else { b.vx *= -0.28; b.vz = b.vz * -0.2 + (Math.random() - 0.5) * 7; b.vy = 3.5; b.ut = q; p.bl = 0.3; ev(S, 'bloqueio', b.x, b.y, b.z, q, v); } } }
+  if (b.d >= 0) { const p = S.j[b.d]; if (p.e === 'tonto' || p.e === 'lev') { if (p.e === 'tonto') { b.d = -1; return; } } const co = hip(p.vx, p.vz) > 7, l = p.mao || p.e === 'rol' ? 0.5 : co ? 1.0 : 0.72, tx = p.x + Math.cos(p.yaw) * l, tz = p.z + Math.sin(p.yaw) * l, k = Math.min(1, dt * 22), ax = b.x, az = b.z; b.x = lim(b.x + (tx - b.x) * k, -A.L + RB, A.L - RB); b.z = lim(b.z + (tz - b.z) * k, -A.W + RB, A.W - RB); b.y += ((p.mao ? 1.15 : RB) - b.y) * k; b.rx = (b.x - ax) / dt; b.rz = (b.z - az) / dt; return; }
   for (let s = 0; s < 2; s++) { const h = dt / 2; b.vy -= 19 * h; b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h; colide(S, A, b); } const f = 1 - 0.12 * dt; b.vx *= f; b.vz *= f; if (b.y < RB + 0.03) { const v = hip(b.vx, b.vz), n = Math.max(0, v - (2.6 + v * 0.22) * dt) / (v || 1); b.vx *= n; b.vz *= n; }
 }
 function colide(S, A, b) {
@@ -92,7 +102,7 @@ function cerebro(S, k, A) {
     const limpo = alvos[0] > 1.1, meta = dg < 7.5 ? 1 : dg < 14 ? (limpo ? 0.8 : 0.22) : dg < 21 && limpo && alvos[0] > 2.2 ? 0.3 : 0; if (p.mao) { I.mao = (I.mao || 0) + 1; if (I.mao < 3) return { ...o, mx: 0, mz: 0, b: 0 }; I.mao = 0; I.yaw = ami ? Math.atan2(ami.z - p.z, ami.x - p.x) : Math.atan2((Math.random() - 0.5) * 12, -s * 9); I.pit = ami ? 0 : 0.35; return { mx: 0, mz: 0, yaw: I.yaw, pit: I.pit, b: B.passa }; }
     if (Math.random() < meta) { const f = lim(dg / 17, 0.3, 1); I.yaw = alvos[1] + (Math.random() - 0.5) * 2 * N.e; I.pit = Math.random() * (dg < 6 ? 0.12 : 0.1); I.ch = f * 0.75; I.mx *= 0.6; I.mz *= 0.6; I.b = B.chuta; return { ...o, yaw: I.yaw, pit: I.pit, b: B.chuta }; }
     if (ami && !p.mao && (perto[0] < 2.6 || Math.random() < 0.05)) { const da = hip(ami.x - p.x, ami.z - p.z), a = Math.atan2(ami.z - p.z, ami.x - p.x), ok = adv.every((q) => { const d = hip(q.x - p.x, q.z - p.z), g = Math.abs(dAng(a, Math.atan2(q.z - p.z, q.x - p.x))); return d > da || g > 1.4 || Math.sin(g) * d > 1.2; }); if (ok && da > 3 && Math.random() < 0.4) { I.yaw = a; I.pit = 0; return { ...o, yaw: a, pit: 0, b: B.passa }; } }
-    let tx = gx, tz = p.z * 0.4; if (perto[0] < 4.5 && (perto[1].x - p.x) * -s > -0.5) { const l = perto[1].z > p.z ? -1 : 1; tx = p.x - s * 5; tz = p.z + l * (Math.abs(p.z + l * 4) > A.W ? -5 : 5); if (perto[0] < 2.3 && p.st > 30 && p.cd <= 0 && Math.random() < N.bote * 0.6) { vai(tx, tz); return { mx: I.mx, mz: I.mz, yaw: I.yaw, pit: 0, b: B.finta }; } } vai(tx, tz, perto[0] < 6 || dg > 14); I.yaw = Math.atan2(-p.z, gx - p.x); return { ...o, mx: I.mx, mz: I.mz, yaw: I.yaw, b: I.b };
+    let tx = gx, tz = p.z * 0.4; if (perto[0] < 4.5 && (perto[1].x - p.x) * -s > -0.5) { const l = perto[1].z > p.z ? -1 : 1; tx = p.x - s * 5; tz = p.z + l * (Math.abs(p.z + l * 4) > A.W ? -5 : 5); if (perto[0] < 2.3 && p.st > 30 && p.cd <= 0 && Math.random() < N.bote * 0.45) { vai(tx, tz); const f = Math.random(), fr = Math.atan2(perto[1].z - p.z, perto[1].x - p.x), reto = perto[0] > 1.3 && f > 0.6; return reto ? { mx: Math.cos(fr), mz: Math.sin(fr), yaw: fr, pit: 0, b: f > 0.8 ? B.chapeu : B.caneta } : { mx: I.mx, mz: I.mz, yaw: f < 0.2 ? fr : I.yaw, pit: 0, b: f < 0.2 ? B.elastico : f < 0.4 ? B.roleta : B.finta }; } } vai(tx, tz, perto[0] < 6 || dg > 14); I.yaw = Math.atan2(-p.z, gx - p.x); return { ...o, mx: I.mx, mz: I.mz, yaw: I.yaw, b: I.b };
   }
   const dono = b.d >= 0 ? S.j[b.d] : null, meuT = dono && dono.time === p.time, dA = ami ? hip(b.x - ami.x, b.z - ami.z) : 1e9, sou = !ami || dB < dA - (I.pri ? -1.2 : 0.4) || (!ami.bot && dB < dA + 2); I.pri = sou; I.yaw = Math.atan2(b.z - p.z, b.x - p.x);
   if (meuT) { const l = dono.z > 0 ? -1 : 1; vai(lim(dono.x - s * 6, -A.L + 3.5, A.L - 3.5), l * A.W * 0.45, true); } // abre para receber
@@ -104,6 +114,6 @@ function cerebro(S, k, A) {
 }
 
 // ---------- pacotes ----------
-const EST = ['', 'car', 'def', 'fin', 'lev', 'tonto'], FA = ['conta', 'jogo', 'gol', 'fim'], r2 = (x) => Math.round(x * 100) / 100, r1 = (x) => Math.round(x * 1000) / 1000;
+const EST = ['', 'car', 'def', 'fin', 'lev', 'tonto', 'rol', 'cha', 'can', 'ela'], FA = ['conta', 'jogo', 'gol', 'fim'], r2 = (x) => Math.round(x * 100) / 100, r1 = (x) => Math.round(x * 1000) / 1000;
 export const empacota = (S) => [Math.round(S.t * 60), FA.indexOf(S.fase), r2(S.ft), r2(S.rel), S.gols, S.ouro ? 1 : 0, [S.b.x, S.b.y, S.b.z, S.b.vx, S.b.vy, S.b.vz].map(r2).concat(S.b.d), S.j.map((p) => [r1(p.x), r1(p.z), r2(p.vx), r2(p.vz), r2(p.yaw), r2(p.st), EST.indexOf(p.e), r1(p.et), r2(p.dx), r2(p.dz), r2(p.cd), r2(p.ch), p.ant, p.q, r2(p.mao), p.sg, p.sa, p.sd, p.sr]), S.ev, S.ult];
 export function abre(m) { const [t, f, ft, rel, gols, ouro, b, j, ev, ult] = m; return { t, fase: FA[f], ft, rel, gols, ouro: !!ouro, b: { x: b[0], y: b[1], z: b[2], vx: b[3], vy: b[4], vz: b[5], d: b[6] }, j: j.map((a) => ({ x: a[0], z: a[1], vx: a[2], vz: a[3], yaw: a[4], st: a[5], e: EST[a[6]], et: a[7], dx: a[8], dz: a[9], cd: a[10], ch: a[11], ant: a[12], q: a[13], mao: a[14], sg: a[15], sa: a[16], sd: a[17], sr: a[18], bl: 0 })), ev, ult }; }
