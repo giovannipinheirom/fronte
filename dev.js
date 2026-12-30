@@ -4,7 +4,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-const apis = { '/api/game': (await import('./api/game.js')).default, '/api/peteleco': (await import('./api/peteleco.js')).default, '/api/golfe': (await import('./api/golfe.js')).default };
+const apis = { '/api/game': (await import('./api/game.js')).default, '/api/peteleco': (await import('./api/peteleco.js')).default, '/api/golfe': (await import('./api/golfe.js')).default, '/api/bolada': (await import('./api/bolada.js')).default };
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 const port = process.env.PORT || 3000;
