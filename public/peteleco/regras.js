@@ -23,11 +23,11 @@ function fechaPartida(g, venceu) {
   best.craque = true; g.raca[1 - venceu]++; // quem perdeu ganha 1 ponto livre, para a disputa não desandar
 }
 
-export const nova = () => ({ v: 1, fase: 'lobby', cfg: { gols: 3, tempo: 10, pod: true, cones: false, conf: false }, time: [], raca: [0, 0], pl: [], plac: [0, 0], hist: [0, 0], seq: { p: -1, n: 0 }, zoa: [], zn: 0, n: 0, rev: [false, false], ate: 0, form: ['losango', 'losango'] });
+export const nova = () => ({ v: 1, fase: 'lobby', cfg: { gols: 3, tempo: 15, pod: true, cones: false, conf: false }, time: [], raca: [0, 0], pl: [], plac: [0, 0], hist: [0, 0], seq: { p: -1, n: 0 }, zoa: [], zn: 0, n: 0, rev: [false, false], ate: 0, form: ['losango', 'losango'] });
 export function entra(g, nome) { if (g.pl.length >= 2) erro('A sala já tem dois jogadores.'); g.pl.push({ nome: limpo(nome) }); g.time.push(time(g.time.flat().map((c) => c.nome))); return g.pl.length - 1; }
 export function config(g, me, c) {
   if (me !== 0) erro('Só quem criou a sala muda as regras.'); if (g.fase !== 'lobby') erro('A partida já começou.');
-  if ([1, 3, 5].includes(c?.gols)) g.cfg.gols = c.gols; if ([6, 10, 15].includes(c?.tempo)) g.cfg.tempo = c.tempo;
+  if ([1, 3, 5].includes(c?.gols)) g.cfg.gols = c.gols; if ([10, 15, 25].includes(c?.tempo)) g.cfg.tempo = c.tempo;
   for (const k of ['pod', 'cones', 'conf']) if (typeof c?.[k] === 'boolean') g.cfg[k] = c[k];
 }
 export function comeca(g, now) {

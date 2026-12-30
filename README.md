@@ -3,7 +3,7 @@
 Três jogos online no mesmo site. A página inicial deixa escolher.
 
 - **Fronte** (`/fronte/`): guerra e estratégia por turnos, até 4 jogadores.
-- **Peteleco** (`/peteleco/`): futebol de tampinha com mira simultânea, 1 contra 1. No modo Confronto, as tampinhas evoluem entre as partidas e a sala fica guardada por 60 dias.
+- **Peteleco** (`/peteleco/`): futebol de tampinha em 3D e primeira pessoa, com mira simultânea, 1 contra 1. No modo Confronto, as tampinhas evoluem entre as partidas e a sala fica guardada por 60 dias.
 - **Golfe Sujo** (`/golfe/`): minigolfe com armadilhas colocadas pelos jogadores, até 4 pessoas.
 
 ## Colocar no ar (Vercel)
@@ -22,7 +22,7 @@ Se o projeto já estava no ar com o banco conectado, basta publicar de novo.
 
 - `public/index.html`: escolha do jogo.
 - `public/fronte/`: `world.js` (mapa e facções), `engine.js` (regras e bots), `app.js` e `style.css` (tela).
-- `public/peteleco/`: `fisica.js` (campo, poderes, formações e colisões), `regras.js` (partida e bot), `app.js` e `style.css` (tela).
+- `public/peteleco/`: `fisica.js` (campo, poderes, formações e colisões), `regras.js` (partida e bot), `cena3d.js` (visual 3D), `three.js` (biblioteca three.js, licença MIT), `app.js` e `style.css` (tela). Sem WebGL, ou com `?2d` no endereço, o jogo usa o desenho 2D.
 - `public/golfe/`: `fisica.js` (pistas, armadilhas e colisões), `regras.js` (partida e bots), `app.js` e `style.css` (tela).
 - `api/`: salas online de cada jogo. `lib/`: gravação no Redis.
 
