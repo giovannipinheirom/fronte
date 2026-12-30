@@ -27,7 +27,7 @@ Se o projeto já estava no ar com o banco conectado, basta publicar de novo.
 - `public/peteleco/`: `fisica.js` (campo, poderes, formações e colisões), `regras.js` (partida e bot), `cena3d.js` (visual 3D), `three.js` (biblioteca three.js, licença MIT), `app.js` e `style.css` (tela). Sem WebGL, ou com `?2d` no endereço, o jogo usa o desenho 2D.
 - `public/golfe/`: `curso.js` (os 12 buracos), `fisica.js` (bola e colisões), `regras.js` (partida), `cena3d.js` (visual 3D), `app.js` e `style.css` (tela).
 - `public/bolada/`: `regras.js` (casas, preços, cartas, vitórias e bots), `tab3d.js` (tabuleiro 3D), `app.js` e `style.css` (tela).
-- `public/golaco/`: `sim.js` (jogo, física e bots), `rede.js` (ligação direta entre os aparelhos), `regras.js` (sala), `cena3d.js` (visual 3D), `app.js` e `style.css` (tela).
+- `public/golaco/`: `sim.js` (jogo, física e bots), `atleta.js` (corpo, uniforme e animação dos jogadores), `jogador.bin` (modelo 3D, gerado por `node ferramentas/jogador.mjs`), `rede.js` (ligação direta entre os aparelhos), `regras.js` (sala), `cena3d.js` (visual 3D), `app.js` e `style.css` (tela).
 - `api/`: salas online de cada jogo. `lib/`: gravação no Redis.
 
 ## Golaço: conexão direta
