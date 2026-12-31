@@ -6,7 +6,7 @@ Cinco jogos online no mesmo site. A página inicial deixa escolher.
 - **Peteleco** (`/peteleco/`): futebol de tampinha em 3D e primeira pessoa, com mira simultânea, até 4 pessoas divididas em dois times (time vazio joga com bot). No modo Confronto, as tampinhas evoluem entre as partidas e a sala fica guardada por 60 dias.
 - **Golfe Sujo** (`/golfe/`): minigolfe 3D em tempo real, 12 buracos em duas pistas, de 1 a 4 pessoas.
 - **Bolada** (`/bolada/`): tabuleiro 3D de comprar cidades, construir e cobrar aluguel, de 2 a 4 pessoas.
-- **Golaço** (`/golaco/`): futebol 3D em tempo real, 1x1 ou 2x2, com bots nas vagas. Modos: partida, pênaltis, faltas e caos. Funciona com teclado e mouse, celular e controle de Xbox.
+- **Golaço** (`/golaco/`): futebol 3D em tempo real, 1x1 ou 2x2, com bots nas vagas. Modos: partida, pênaltis, faltas, caos e campo de treino (sozinho). Funciona com teclado e mouse, celular e controle de Xbox.
 
 ## Colocar no ar (Vercel)
 
